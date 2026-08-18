@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>猶豫不決 決策輪盤 - Demo</title>
+<style>
+  :root{
+    --bg:#0f1220;
+    --panel:#171b2e;
+    --panel-2:#1e2338;
+    --border:#2a3050;
+    --text:#eef0f8;
+    --text-dim:#9aa2c0;
+    --accent:#6c8cff;
+    --accent-2:#ff6c8c;
+    --good:#4cd7a0;
+    --warn:#ffb35c;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;
+    background:linear-gradient(160deg,#0f1220,#161a30 60%,#0f1220);
+    color:var(--text);
+    min-height:100vh;
+    padding:32px 16px 64px;
+  }
+  .wrap{
+    max-width:1080px;
+    margin:0 auto;
+  }
+  header{
+    text-align:center;
+    margin-bottom:28px;
+  }
+  header h1{
+    font-size:26px;
+    margin:0 0 6px;
+    letter-spacing:0.5px;
+  }
+  header p{
+    margin:0;
+    color:var(--text-dim);
+    font-size:14px;
+  }
+  .layout{
+    display:grid;
+    grid-template-columns:1fr 380px;
+    gap:20px;
+  }
+  @media (max-width:860px){
+    .layout{grid-template-columns:1fr;}
+  }
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:20px;
+  }
+  .panel h2{
+    font-size:15px;
+    margin:0 0 14px;
+    color:var(--text-dim);
+    font-weight:600;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+  }
+
+  /* Wheel area */
+  .wheel-panel{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:18px;
+  }
+  .wheel-stage{
+    position:relative;
+    width:min(360px,80vw);
+    height:min(360px,80vw);
+  }
+  .pointer{
+    position:absolute;
+    top:-14px;
+    left:50%;
+    transform:translateX(-50%);
+    width:0; height:0;
+    border-left:14px solid transparent;
+    border-right:14px solid transparent;
+    border-top:24px solid var(--accent-2);
+    filter:drop-shadow(0 2px 4px rgba(0,0,0,.4));
+    z-index:5;
+  }
+  canvas#wheel{
+    display:block;
+    width:100%;
+    height:100%;
+    border-radius:50%;
+    box-shadow:0 0 0 6px var(--panel-2), 0 10px 30px rgba(0,0,0,.5);
+    transition:transform 5s cubic-bezier(0.17,0.67,0.12,0.99);
+  }
+  .hub{
+    position:absolute;
+    top:50%;left:50%;
+    width:16%;height:16%;
+    transform:translate(-50%,-50%);
+    background:radial-gradient(circle at 35% 30%, #fff, var(--accent) 60%, #3a4ba8);
+    border-radius:50%;
+    box-shadow:0 2px 8px rgba(0,0,0,.5);
+    z-index:4;
+  }
+  .spin-btn{
+    appearance:none;
+    border:none;
+    cursor:pointer;
+    padding:14px 40px;
+    font-size:16px;
+    font-weight:700;
+    letter-spacing:1px;
+    border-radius:999px;
+    color:#0f1220;
+    background:linear-gradient(135deg,var(--accent),#a2b3ff);
+    box-shadow:0 6px 20px rgba(108,140,255,.35);
+    transition:transform .15s ease, opacity .15s ease, box-shadow .15s ease;
+  }
+  .spin-btn:disabled{
+    opacity:.35;
+    cursor:not-allowed;
+    box-shadow:none;
+  }
+  .spin-btn:not(:disabled):hover{
+    transform:translateY(-1px);
+    box-shadow:0 8px 24px rgba(108,140,255,.5);
+  }
+  .spin-btn:not(:disabled):active{
+    transform:translateY(0);
+  }
+  .result-banner{
+    min-height:28px;
+    font-size:16px;
+    font-weight:700;
+    color:var(--good);
+    text-align:center;
+  }
+
+  /* Options list */
+  .add-row{
+    display:flex;
+    gap:8px;
+    margin-bottom:14px;
+  }
+  .add-row input[type=text]{
+    flex:1;
+    min-width:0;
+  }
+  input[type=text], input[type=number]{
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    border-radius:8px;
+    padding:9px 10px;
+    font-size:14px;
+    outline:none;
+  }
+  input[type=text]:focus, input[type=number]:focus{
+    border-color:var(--accent);
+  }
+  .add-row button{
+    appearance:none;
+    border:none;
+    cursor:pointer;
+    background:var(--accent);
+    color:#0f1220;
+    font-weight:700;
+    padding:0 16px;
+    border-radius:8px;
+    font-size:14px;
+  }
+  .add-row button:disabled{
+    opacity:.35;
+    cursor:not-allowed;
+  }
+  .hint{
+    font-size:12px;
+    color:var(--text-dim);
+    margin:-6px 0 14px;
+  }
+  .option-item{
+    display:grid;
+    grid-template-columns:22px 1fr 76px 54px 28px;
+    align-items:center;
+    gap:8px;
+    padding:8px 6px;
+    border-bottom:1px solid var(--border);
+  }
+  .option-item:last-child{border-bottom:none;}
+  .swatch{
+    width:14px;height:14px;border-radius:4px;
+  }
+  .option-name{
+    font-size:14px;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .weight-input{
+    width:70px;
+    text-align:center;
+  }
+  .prob-tag{
+    font-size:12px;
+    color:var(--text-dim);
+    text-align:right;
+  }
+  .del-btn{
+    appearance:none;
+    border:none;
+    background:transparent;
+    color:var(--accent-2);
+    cursor:pointer;
+    font-size:16px;
+    line-height:1;
+  }
+  .options-empty{
+    color:var(--text-dim);
+    font-size:13px;
+    text-align:center;
+    padding:20px 0;
+  }
+  .count-badge{
+    font-size:12px;
+    color:var(--text-dim);
+    margin-left:6px;
+    font-weight:400;
+    text-transform:none;
+  }
+
+  /* History */
+  .history-panel{
+    margin-top:20px;
+  }
+  .history-toolbar{
+    display:flex;
+    justify-content:flex-end;
+    margin-bottom:10px;
+  }
+  .clear-btn{
+    appearance:none;
+    border:1px solid var(--border);
+    background:transparent;
+    color:var(--text-dim);
+    padding:6px 12px;
+    border-radius:8px;
+    font-size:12px;
+    cursor:pointer;
+  }
+  .clear-btn:hover{
+    color:var(--accent-2);
+    border-color:var(--accent-2);
+  }
+  table.history-table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:13px;
+  }
+  table.history-table th{
+    text-align:left;
+    color:var(--text-dim);
+    font-weight:600;
+    padding:6px 8px;
+    border-bottom:1px solid var(--border);
+  }
+  table.history-table td{
+    padding:8px;
+    border-bottom:1px solid var(--border);
+  }
+  table.history-table tr:last-child td{
+    border-bottom:none;
+  }
+  .history-empty{
+    color:var(--text-dim);
+    font-size:13px;
+    text-align:center;
+    padding:16px 0;
+  }
+  .badge-note{
+    font-size:11px;
+    color:var(--text-dim);
+    margin-top:10px;
+    line-height:1.6;
+  }
+  .toast{
+    position:fixed;
+    bottom:24px;
+    left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:10px 18px;
+    border-radius:999px;
+    font-size:13px;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease;
+    z-index:50;
+  }
+  .toast.show{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎡 猶豫不決 決策輪盤</h1>
+    <p>依規格書 FR-1 / FR-2 / FR-3 打造的示範版本 — 加權隨機選擇 + 歷史紀錄（僅存於本瀏覽器）</p>
+  </header>
+
+  <div class="layout">
+    <!-- Left: Wheel -->
+    <div class="panel wheel-panel">
+      <h2 style="align-self:flex-start;">轉盤</h2>
+      <div class="wheel-stage">
+        <div class="pointer"></div>
+        <canvas id="wheel" width="600" height="600"></canvas>
+        <div class="hub"></div>
+      </div>
+      <button id="spinBtn" class="spin-btn">開始轉動</button>
+      <div id="resultBanner" class="result-banner"></div>
+    </div>
+
+    <!-- Right: Options + History -->
+    <div>
+      <div class="panel">
+        <h2>選項與權重 <span class="count-badge" id="countBadge">(0/10)</span></h2>
+        <div class="add-row">
+          <input id="optInput" type="text" maxlength="10" placeholder="輸入選項名稱（2-10字）" />
+          <button id="addBtn">新增</button>
+        </div>
+        <div class="hint">最少 2 個、最多 10 個選項才能轉動；權重範圍 1-100，預設為 1。</div>
+        <div id="optionList"></div>
+      </div>
+
+      <div class="panel history-panel">
+        <h2>歷史紀錄 <span class="count-badge" id="historyCount">(0/50)</span></h2>
+        <div class="history-toolbar">
+          <button id="clearHistoryBtn" class="clear-btn">清除歷史</button>
+        </div>
+        <div id="historyWrap"></div>
+        <div class="badge-note">紀錄儲存在瀏覽器 LocalStorage，最多保留 50 筆（先進先出）。選項與權重本身不會在重新整理後保留；清除瀏覽器快取或使用無痕模式將導致歷史紀錄遺失；資料僅存在此瀏覽器，不會跨裝置同步。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Config ----------
+  const MIN_OPTIONS = 2;
+  const MAX_OPTIONS = 10;
+  const NAME_MIN = 2;
+  const NAME_MAX = 10;
+  const WEIGHT_MIN = 1;
+  const WEIGHT_MAX = 100;
+  const HISTORY_LIMIT = 50;
+  const SPIN_DURATION_MS = 5000;
+  const MIN_ROTATIONS = 3;
+  const STORAGE_KEY = "decisionWheelHistory_demo";
+
+  const PALETTE = [
+    "#6c8cff","#ff6c8c","#4cd7a0","#ffb35c","#c084fc",
+    "#4dd0e1","#f472b6","#a3e635","#fb923c","#818cf8"
+  ];
+
+  // ---------- State ----------
+  let options = []; // {id, name, weight}
+  let idSeq = 1;
+  let isSpinning = false;
+  let currentRotation = 0;
+  let history = [];
+
+  // ---------- DOM ----------
+  const optInput = document.getElementById("optInput");
+  const addBtn = document.getElementById("addBtn");
+  const optionList = document.getElementById("optionList");
+  const countBadge = document.getElementById("countBadge");
+  const spinBtn = document.getElementById("spinBtn");
+  const resultBanner = document.getElementById("resultBanner");
+  const historyWrap = document.getElementById("historyWrap");
+  const historyCount = document.getElementById("historyCount");
+  const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+  const toast = document.getElementById("toast");
+  const canvas = document.getElementById("wheel");
+  const ctx = canvas.getContext("2d");
+
+  // ---------- Storage helpers (LocalStorage with in-memory fallback) ----------
+  let memoryFallback = [];
+  let storageAvailable = true;
+  try {
+    const testKey = "__lw_test__";
+    localStorage.setItem(testKey, "1");
+    localStorage.removeItem(testKey);
+  } catch (e) {
+    storageAvailable = false;
+  }
+
+  function loadHistory(){
+    if (!storageAvailable) return memoryFallback.slice();
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch(e){
+      return [];
+    }
+  }
+
+  function saveHistory(){
+    if (!storageAvailable){
+      memoryFallback = history.slice();
+      return;
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+    } catch(e){ /* ignore quota errors for demo */ }
+  }
+
+  // ---------- Toast ----------
+  let toastTimer = null;
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=> toast.classList.remove("show"), 2200);
+  }
+
+  // ---------- Options logic ----------
+  function addOption(name){
+    name = name.trim();
+    if (name.length < NAME_MIN || name.length > NAME_MAX){
+      showToast(`選項名稱需為 ${NAME_MIN}-${NAME_MAX} 個字元`);
+      return;
+    }
+    if (options.length >= MAX_OPTIONS){
+      showToast("最多只能新增 10 個選項");
+      return;
+    }
+    options.push({ id: idSeq++, name, weight: 1 });
+    optInput.value = "";
+    renderOptions();
+    drawWheel();
+  }
+
+  function removeOption(id){
+    if (isSpinning) return;
+    options = options.filter(o => o.id !== id);
+    renderOptions();
+    drawWheel();
+  }
+
+  function updateWeight(id, value){
+    let w = parseInt(value, 10);
+    if (isNaN(w)) w = WEIGHT_MIN;
+    w = Math.min(WEIGHT_MAX, Math.max(WEIGHT_MIN, w));
+    const opt = options.find(o => o.id === id);
+    if (opt) opt.weight = w;
+    renderOptions();
+    drawWheel();
+  }
+
+  function totalWeight(){
+    return options.reduce((s,o)=> s + o.weight, 0);
+  }
+
+  function probabilities(){
+    const total = totalWeight();
+    if (total === 0) return options.map(()=>0);
+    return options.map(o => (o.weight / total) * 100);
+  }
+
+  function renderOptions(){
+    countBadge.textContent = `(${options.length}/${MAX_OPTIONS})`;
+    addBtn.disabled = options.length >= MAX_OPTIONS;
+
+    if (options.length === 0){
+      optionList.innerHTML = `<div class="options-empty">尚未新增任何選項，先加入至少 2 個選項吧！</div>`;
+    } else {
+      const probs = probabilities();
+      optionList.innerHTML = options.map((o, i) => `
+        <div class="option-item">
+          <div class="swatch" style="background:${PALETTE[i % PALETTE.length]}"></div>
+          <div class="option-name" title="${escapeHtml(o.name)}">${escapeHtml(o.name)}</div>
+          <input type="number" class="weight-input" min="${WEIGHT_MIN}" max="${WEIGHT_MAX}"
+                 value="${o.weight}" data-id="${o.id}" />
+          <div class="prob-tag">${Math.round(probs[i])}%</div>
+          <button class="del-btn" data-id="${o.id}" title="刪除">✕</button>
+        </div>
+      `).join("");
+    }
+
+    // Spin button enable/disable per FR-1 rule
+    spinBtn.disabled = options.length < MIN_OPTIONS || isSpinning;
+  }
+
+  function escapeHtml(str){
+    return str.replace(/[&<>"']/g, c => ({
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+    }[c]));
+  }
+
+  optionList.addEventListener("input", (e)=>{
+    if (e.target.matches(".weight-input")){
+      const id = parseInt(e.target.dataset.id, 10);
+      updateWeight(id, e.target.value);
+    }
+  });
+  optionList.addEventListener("click", (e)=>{
+    if (e.target.matches(".del-btn")){
+      const id = parseInt(e.target.dataset.id, 10);
+      removeOption(id);
+    }
+  });
+
+  addBtn.addEventListener("click", ()=> addOption(optInput.value));
+  optInput.addEventListener("keydown", (e)=>{
+    if (e.key === "Enter") addOption(optInput.value);
+  });
+
+  // ---------- Wheel drawing ----------
+  function drawWheel(){
+    const w = canvas.width, h = canvas.height;
+    const cx = w/2, cy = h/2, r = w/2 - 6;
+    ctx.clearRect(0,0,w,h);
+
+    if (options.length === 0){
+      ctx.fillStyle = "#1e2338";
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = "#9aa2c0";
+      ctx.font = "600 22px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("請先新增選項", cx, cy);
+      return;
+    }
+
+    const total = totalWeight();
+    let startAngle = -Math.PI/2; // start at top
+
+    options.forEach((o, i)=>{
+      const sliceAngle = (o.weight / total) * Math.PI * 2;
+      const endAngle = startAngle + sliceAngle;
+
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, startAngle, endAngle);
+      ctx.closePath();
+      ctx.fillStyle = PALETTE[i % PALETTE.length];
+      ctx.fill();
+      ctx.strokeStyle = "#0f1220";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Label (avoid truncation/overlap: shrink font as slice count grows)
+      const midAngle = (startAngle + endAngle) / 2;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(midAngle);
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#0f1220";
+      const fontSize = options.length <= 4 ? 20 : options.length <= 7 ? 16 : 13;
+      ctx.font = `700 ${fontSize}px sans-serif`;
+      const label = fitLabel(o.name, r - 24, fontSize);
+      ctx.fillText(label, r - 18, 0);
+      ctx.restore();
+
+      startAngle = endAngle;
+    });
+  }
+
+  function fitLabel(text, maxWidth, fontSize){
+    ctx.font = `700 ${fontSize}px sans-serif`;
+    if (ctx.measureText(text).width <= maxWidth) return text;
+    let t = text;
+    while (t.length > 1 && ctx.measureText(t + "…").width > maxWidth){
+      t = t.slice(0, -1);
+    }
+    return t + "…";
+  }
+
+  // ---------- Spin logic ----------
+  function pickWinnerIndex(){
+    const total = totalWeight();
+    let r = Math.random() * total;
+    for (let i=0;i<options.length;i++){
+      r -= options[i].weight;
+      if (r <= 0) return i;
+    }
+    return options.length - 1;
+  }
+
+  function spin(){
+    if (isSpinning || options.length < MIN_OPTIONS) return;
+    isSpinning = true;
+    spinBtn.disabled = true;
+    addBtn.disabled = true;
+    resultBanner.textContent = "";
+    resultBanner.style.color = "var(--good)";
+
+    const winnerIndex = pickWinnerIndex();
+    const total = totalWeight();
+
+    // Compute the angle range of the winner slice
+    let startAngle = -90; // degrees, matches canvas start (-PI/2)
+    for (let i=0;i<winnerIndex;i++){
+      startAngle += (options[i].weight/total) * 360;
+    }
+    const sliceDeg = (options[winnerIndex].weight/total) * 360;
+    const targetMidAngle = startAngle + sliceDeg/2; // degrees, absolute (pre-rotation) position of winner center
+
+    // Pointer is fixed at top (0deg / -90 offset already baked into drawing).
+    // We need final rotation R such that (targetMidAngle + R) mod 360 == 0 (pointer at top, -90 baseline already used)
+    // Since drawing starts at -90deg = top, targetMidAngle already relative to top=0 after adding 90.
+    const topRelative = targetMidAngle + 90; // angle of winner center relative to top, 0..360
+    let neededRotation = (360 - (topRelative % 360)) % 360;
+
+    const extraSpins = (MIN_ROTATIONS + Math.floor(Math.random()*2)) * 360; // 3-4 extra full spins
+    const finalRotation = currentRotation + extraSpins + neededRotation + (360 - (currentRotation % 360)) % 360;
+
+    canvas.style.transition = `transform ${SPIN_DURATION_MS}ms cubic-bezier(0.17,0.67,0.12,0.99)`;
+    canvas.style.transform = `rotate(${finalRotation}deg)`;
+    currentRotation = finalRotation;
+
+    setTimeout(()=>{
+      finishSpin(winnerIndex);
+    }, SPIN_DURATION_MS + 50);
+  }
+
+  function finishSpin(winnerIndex){
+    isSpinning = false;
+    const winner = options[winnerIndex];
+    highlightWinner(winnerIndex);
+    resultBanner.textContent = `🎉 結果：${winner.name}`;
+    addBtn.disabled = options.length >= MAX_OPTIONS;
+    spinBtn.disabled = options.length < MIN_OPTIONS;
+
+    recordHistory(winner.name);
+  }
+
+  function highlightWinner(index){
+    drawWheel();
+    const w = canvas.width, h = canvas.height;
+    const cx = w/2, cy = h/2, r = w/2 - 6;
+    const total = totalWeight();
+    let startAngle = -Math.PI/2;
+    for (let i=0;i<index;i++){
+      startAngle += (options[i].weight/total) * Math.PI*2;
+    }
+    const sliceAngle = (options[index].weight/total) * Math.PI*2;
+    const endAngle = startAngle + sliceAngle;
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, startAngle, endAngle);
+    ctx.closePath();
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = "#ffffff";
+    ctx.stroke();
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.restore();
+  }
+
+  spinBtn.addEventListener("click", spin);
+
+  // ---------- History ----------
+  function formatTimestamp(d){
+    const pad = n => String(n).padStart(2,"0");
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function recordHistory(name){
+    history.unshift({ name, time: formatTimestamp(new Date()) });
+    if (history.length > HISTORY_LIMIT){
+      history = history.slice(0, HISTORY_LIMIT);
+    }
+    saveHistory();
+    renderHistory();
+  }
+
+  function renderHistory(){
+    historyCount.textContent = `(${history.length}/${HISTORY_LIMIT})`;
+    if (history.length === 0){
+      historyWrap.innerHTML = `<div class="history-empty">尚無歷史紀錄</div>`;
+      return;
+    }
+    const rows = history.map(h => `
+      <tr>
+        <td>${escapeHtml(h.name)}</td>
+        <td style="color:var(--text-dim)">${h.time}</td>
+      </tr>
+    `).join("");
+    historyWrap.innerHTML = `
+      <table class="history-table">
+        <thead><tr><th>選中項目</th><th>時間</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `;
+  }
+
+  clearHistoryBtn.addEventListener("click", ()=>{
+    if (history.length === 0) return;
+    history = [];
+    saveHistory();
+    renderHistory();
+    showToast("已清除歷史紀錄");
+  });
+
+  // ---------- Init ----------
+  function seedDefaults(){
+    ["晚餐吃什麼","叫外送","自己煮"].forEach(n => {
+      options.push({ id: idSeq++, name: n, weight: 1 });
+    });
+  }
+
+  seedDefaults();
+  renderOptions();
+  drawWheel();
+  history = loadHistory();
+  renderHistory();
+
+  window.addEventListener("resize", drawWheel);
+})();
+</script>
+</body>
+</html>
